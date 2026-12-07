@@ -275,6 +275,10 @@ function renderSettings(body) {
     };
 
     const theme=el('select','chr-input');for(const [v,t] of [['auto','跟随酒馆'],['light','浅色'],['dark','深色']]){const o=el('option','',t);o.value=v;theme.append(o);}theme.value=s.uiTheme;theme.onchange=()=>{s.uiTheme=theme.value;save();applyAppearance(panelEl);};
+    const launcher=document.getElementById('chr-launcher');
+    const reset=el('button','chr-btn','重置悬浮按钮位置');reset.onclick=()=>{launcher?.chronicleReset?.();render();};
+    const hide=el('button','chr-btn',launcher?.hidden?'显示悬浮按钮':'隐藏悬浮按钮');hide.disabled=!document.getElementById('chr-menu-entry');hide.onclick=()=>{launcher?.chronicleHide?.(!launcher.hidden);render();};
+    wrap.append(divider('悬浮按钮'),el('p','chr-dim','长按或直接拖动按钮；位置仅保存在当前浏览器。隐藏后可从酒馆扩展菜单打开。'),reset,hide);
     wrap.append(divider('外观'),theme,num('uiFont','正文字号','像素',12,22),num('uiContrast','文字对比度','百分比',70,100),num('graphFont','图谱字号','像素',12,24),num('graphSpacing','图谱节点间距','像素',60,150));
     wrap.append(
         toggle('enabled', '启用插件'),
@@ -497,6 +501,27 @@ function showPicker(found) {
     document.body.append(mask);
 }
 
+// Device-local launcher preferences; never written to ST account settings.
+const launcherKey='chronicle.launcher.v1';
+function launcherPrefs(){try{return JSON.parse(localStorage.getItem(launcherKey)||'{}')||{};}catch{return {};}}
+function saveLauncher(p){try{localStorage.setItem(launcherKey,JSON.stringify(p));}catch{}}
+function setupLauncher(b){
+ let prefs=launcherPrefs(), drag=null, suppress=false;
+ const bounds=()=>({x:Math.max(0,window.innerWidth-b.offsetWidth-8),y:Math.max(0,window.innerHeight-b.offsetHeight-8)});
+ const place=(x,y)=>{const m=bounds();b.style.left=Math.max(0,Math.min(m.x,x))+'px';b.style.top=Math.max(0,Math.min(m.y,y))+'px';b.style.bottom='auto';};
+ const restore=()=>{if(b.hidden)return;const m=bounds();place(Number.isFinite(prefs.x)?prefs.x*m.x:m.x,Number.isFinite(prefs.y)?prefs.y*m.y:Math.min(80,m.y));};
+ const remember=()=>{const m=bounds(),r=b.getBoundingClientRect();prefs={...prefs,x:m.x?r.left/m.x:0,y:m.y?r.top/m.y:0};saveLauncher(prefs);};
+ b.hidden=!!prefs.hidden;restore();
+ b.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button!==0)return;suppress=false;const r=b.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX,y:e.clientY,l:r.left,t:r.top,moved:false};b.setPointerCapture(e.pointerId);});
+ b.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)<7)return;drag.moved=true;place(drag.l+dx,drag.t+dy);});
+ const finish=e=>{if(!drag||drag.id!==e.pointerId)return;if(drag.moved){suppress=true;remember();}drag=null;};
+ b.addEventListener('pointerup',finish);b.addEventListener('pointercancel',finish);b.addEventListener('lostpointercapture',finish);
+ b.addEventListener('click',e=>{if(suppress&&e.detail!==0){e.stopImmediatePropagation();e.preventDefault();suppress=false;}},true);
+ window.addEventListener('resize',()=>{if(!drag)restore();});
+ b.chronicleReset=()=>{prefs={};saveLauncher(prefs);b.hidden=false;restore();};
+ b.chronicleHide=hidden=>{prefs={...prefs,hidden};saveLauncher(prefs);b.hidden=hidden;restore();};
+}
+
 export function mount() {
     if (document.getElementById('chr-launcher')) return;
     panelEl = buildShell();
@@ -509,6 +534,9 @@ export function mount() {
         if (panelEl.classList.contains('is-open')) render();else panelEl.querySelector('#chr-body').replaceChildren();
     });
     document.body.append(launcher);
+    setupLauncher(launcher);
+    const menu=document.querySelector('#extensionsMenu');
+    if(menu){const entry=el('div','list-group-item flex-container flexGap5','Chronicle · 人物志');entry.id='chr-menu-entry';entry.setAttribute('role','button');entry.tabIndex=0;const open=()=>{panelEl.classList.add('is-open');render();};entry.onclick=open;entry.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}};menu.append(entry);}
 
     render();
 }

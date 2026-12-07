@@ -2,8 +2,12 @@
 
 #chr-launcher.chr-launcher {
     position: fixed;
-    left: 14px;
-    bottom: 14px;
+    right: auto;
+    left: auto;
+    top: 80px;
+    bottom: auto;
+    touch-action: none;
+    user-select: none;
     z-index: 30050;
     padding: 7px 14px;
     border-radius: 999px;
@@ -18,7 +22,6 @@
     transition: transform .15s ease, background .15s ease;
 }
 #chr-launcher.chr-launcher:hover {
-    transform: translateY(-1px);
     background: rgba(48, 44, 40, .92);
 }
 
@@ -307,3 +310,5 @@
 .chr-injection-entry summary {cursor:pointer;font-weight:600;}
 .chr-injection-entry progress {width:100%;}
 .chr-injection-raw {white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto;font-size:inherit;}
+
+#chr-launcher[hidden] { display: none !important; }
