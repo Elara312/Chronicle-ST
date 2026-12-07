@@ -185,6 +185,7 @@ async function renderDetail(body) {
 
     const tools=el('div','chr-tools');
     for(const [label,mode,disabled] of [[r.profileBuilt?'深化人物小传':'立即生成人物小传',r.profileBuilt?'deepen':'build',r.profileLocked],['标记为重要人物','major',r.rank==='major'],[r.profileLocked?'解除小传锁定':'锁定小传生成','lock',false]]){const b=el('button','chr-btn',label);b.disabled=!!disabled;b.onclick=()=>runManage(b,[r.id],mode);tools.append(b);}for(const [label,mode] of [['清除小传','clear'],['忽略人物','ignore'],['删除人物','delete']]){const b=el('button','chr-btn',label);b.onclick=()=>doRemove([r.id],mode);tools.append(b);}const regen=el('button','chr-btn','重新生成小传');regen.disabled=!!r.profileLocked;regen.onclick=()=>{if(confirm('重新生成背景，保留关系？'))runManage(regen,[r.id],'regenerate');};tools.append(regen);body.append(tools);
+    if(r.worldbookSources)body.append(el('p','chr-dim','建档世界书来源：'+(r.worldbookSources.map(x=>x.book+' / '+(x.title||x.uid)+(x.truncated?'（截断）':'')).join('；')||'未匹配条目')));
     body.append(el('p','chr-dim',r.profileBuilt?'已建档 · 深化只补充空字段':'尚未建档 · 手动建档无需达到评分门槛'));
     const privateBox=el('div','chr-sec');privateBox.append(el('h4','','后台真实档案（剧透）'));
     const fields=[['真实身世',r.back?.origin],['人生小传',r.back?.biography],['性格',r.back?.personality],['价值观',r.back?.values],['优点',r.back?.strengths],['缺点',r.back?.weaknesses],['语言特征',r.back?.speech],['欲望',r.back?.desires],['恐惧',r.back?.fears],['心理矛盾',r.back?.conflicts],['真实动机',r.back?.motive],['隐藏秘密',r.back?.secret],['独立目标',r.goals],['幕后计划',r.agenda],['真实关系',r.relations],['角色认知',r.knowledge],['人物编年史',r.events],['后台状态',r.state]];

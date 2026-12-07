@@ -4,7 +4,7 @@
     "js": "index.js",
     "css": "style.css",
     "author": "自制",
-    "version": "0.6.7",
+    "version": "0.6.8",
     "generate_interceptor": "chronicleInterceptor",
     "auto_update": false
 }
